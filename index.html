@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سكور بورد</title>
+<meta name="claude:search" content="Arabic right-to-left scorekeeper app for card games where the lowest total wins. Enter up to six player names, play five fixed rounds with a doubled fourth, tap scores on a keypad as rounds appear one by one, watch totals in the bottom row and the trophy move, count wins across games, then reveal a celebratory podium with a wooden spoon for last place. Deep purple and magenta card-box look with slanted yellow 3D lettering and a color wheel. Also known as score sheet, score tracker, scoreboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b0836">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سكور بورد">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hand" viewBox="0 0 170 120">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="#5b1a3f" stroke-width="21"><path d="M66 62Q84 40 96 18M74 60Q108 46 140 42M76 70Q115 62 152 64M74 80Q112 80 146 86M68 88Q96 98 122 106"/></g>
+      <ellipse cx="66" cy="72" rx="31" ry="28" fill="#ffd9c7" stroke="#5b1a3f" stroke-width="5"/>
+      <g stroke="#ffd9c7" stroke-width="15"><path d="M66 62Q84 40 96 18M74 60Q108 46 140 42M76 70Q115 62 152 64M74 80Q112 80 146 86M68 88Q96 98 122 106"/></g>
+      <path d="M54 58Q72 68 70 90" stroke="#f0a58f" stroke-width="4"/>
+    </g>
+    <path d="M0 40L34 44L38 102L0 112Z" fill="#8fd3f4" stroke="#5b1a3f" stroke-width="5"/>
+    <path d="M32 42L46 45L50 100L36 103Z" fill="#fff" stroke="#5b1a3f" stroke-width="5" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="spoon" viewBox="0 0 60 150">
+    <path d="M25 60L22 138Q30 150 38 138L35 60Z" fill="#c9793a" stroke="#fff" stroke-width="3"/>
+    <ellipse cx="30" cy="36" rx="24" ry="32" fill="#e39a55" stroke="#fff" stroke-width="3"/>
+    <ellipse cx="30" cy="38" rx="15" ry="22" fill="#a95f28"/>
+    <path d="M22 34h.1M38 34h.1" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M22 51Q30 42 38 51" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="squiggle" viewBox="0 0 90 60">
+    <path d="M12 44Q14 14 36 18T62 34T80 14" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="wheelIcon" viewBox="0 0 24 24">
+    <path d="M12 12V2A10 10 0 0 1 20.7 17Z" fill="#ff4fa3"/><path d="M12 12L20.7 17A10 10 0 0 1 3.3 17Z" fill="#ffd23f"/><path d="M12 12L3.3 17A10 10 0 0 1 12 2Z" fill="#4fc3ff"/>
+    <circle cx="12" cy="12" r="10" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#fff"/>
+  </symbol>
+</svg>
+
+<svg class="deco deco1" aria-hidden="true"><use href="#squiggle"/></svg>
+<div class="deco deco2" aria-hidden="true"></div>
+
+<main id="app"></main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="resetDialog" aria-labelledby="resetTitle">
+  <h2 id="resetTitle">تمسح اللعبة وتبدأ من الصفر؟</h2>
+  <p>هتتمسح أسماء اللاعبين والراوندات وكل النقاط، ومش هتقدر ترجعها.</p>
+  <div class="pair">
+    <button class="btn danger" id="resetYes" type="button">امسح وابدأ</button>
+    <button class="btn plain" id="resetNo" type="button">إلغاء</button>
+  </div>
+</dialog>
+
+<dialog id="themeDialog" aria-labelledby="themeTitle">
+  <h2 id="themeTitle">ألوان اللعبة</h2>
+  <div class="parts">
+    <button type="button" data-part="bg"><i></i>الخلفية</button>
+    <button type="button" data-part="pri"><i></i>الكروت</button>
+    <button type="button" data-part="acc"><i></i>العناوين</button>
+  </div>
+  <div class="pickrow">
+    <div id="wheel" role="slider" tabindex="0" aria-label="عجلة الألوان" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><div id="wheelShade"></div><span id="wheelDot"></span></div>
+    <div class="fine">
+      <label for="light">الإضاءة</label><input type="range" id="light" min="0" max="100">
+      <label for="hex">كود اللون</label><input id="hex" dir="ltr" maxlength="7" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+  <div id="presets"></div>
+  <div id="preview" aria-label="معاينة الألوان" role="img">
+    <span class="logo" data-t="معاينة">معاينة</span>
+    <div><span class="btn">زر</span><span class="btn pri">كارت</span><span class="pcell"><small dir="ltr">5 ×2</small><b>10</b></span></div>
+  </div>
+  <p id="themeWarn" role="status"></p>
+  <div class="pair">
+    <button class="btn" id="themeApply" type="button">اعتماد الألوان</button>
+    <button class="btn plain" id="themeCancel" type="button">إلغاء</button>
+  </div>
+</dialog>
+
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/app.js"></script>
+<script src="js/offline.js"></script>
+</body>
+</html>

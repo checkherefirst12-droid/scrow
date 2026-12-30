@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><title>اختبارات الحساب</title>
+<body style="font:16px/1.7 Tahoma,sans-serif;padding:16px"><pre id="out" dir="ltr"></pre>
+<script src="../js/core.js"></script>
+<script>
+{
+  const C = Core, log = [];
+  let bad = 0;
+  const eq = (name, a, b) => {
+    const ok = JSON.stringify(a) === JSON.stringify(b);
+    if (!ok) bad++;
+    log.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `  got ${JSON.stringify(a)} expected ${JSON.stringify(b)}`}`);
+  };
+  const fill = (s, rows) => rows.forEach((row, r) => row.forEach((v, p) =>
+    (Array.isArray(v) ? v : [v]).forEach((x, i) => x !== null && C.setEntry(s, r, p, i, x))));
+
+  let s = C.newState(3, 5);
+  eq('last round default name', C.roundName(s, 4), 'عمايني');
+  eq('fourth round defaults to double', C.typeKey(s, 3), 'double');
+  eq('empty game has no leader', C.leaders(s), []);
+  eq('empty total is null', C.total(s, 0), null);
+  fill(s, [[5, 12, 0]]);
+  eq('zero counts as an entered score', C.leaders(s), [2]);
+  fill(s, [[5, 12, 8], [10, 3, 9], [4, 6, 12], [8, 2, 5]]);
+  eq('cumulative after round 3', C.total(s, 0, 2), 19);
+  eq('double round doubles', C.totals(s), [35, 25, 39]);
+  eq('lowest leads', C.leaders(s), [1]);
+  eq('missing cells', C.missing(s).length, 3);
+  C.setEntry(s, 0, 1, 0, 30);
+  eq('editing moves the leader', C.leaders(s), [0]);
+  C.setEntry(s, 0, 1, 0, 22);
+  eq('tie on lowest gives two leaders', C.leaders(s), [0, 1]);
+  C.setEntry(s, 0, 1, 0, null);
+  eq('cleared cell is not counted', C.total(s, 1), 13);
+
+  s = C.newState(2, 4);
+  s.rounds[3].type = 'pair';
+  C.setEntry(s, 3, 0, 1, 5);
+  eq('pair half filled still missing', C.missing(s).some(m => m.r === 3 && m.p === 0 && m.slot === 0), true);
+  C.setEntry(s, 3, 0, 0, 3);
+  eq('pair sums', C.total(s, 0), 8);
+  s.rounds[3].type = 'double';
+  eq('changing type recalculates', C.total(s, 0), 6);
+
+  const game = (...t) => { const g = C.newState(t.length, 1); fill(g, [t]); return C.results(g); };
+  eq('zero is the lowest score', game(4, 0, 9).podium[0].players, [1]);
+  { const g = C.newState(2, 1); C.setEntry(g, 0, 0, 0, -3); eq('negative is rejected', C.total(g, 0), null); }
+  let r = game(10, 20, 30, 40, 50);
+  eq('podium order', r.podium.map(g => g.score), [10, 20, 30]);
+  eq('middle and last', [r.rest.map(g => g.score), r.last.score], [[40], 50]);
+  r = game(10, 10, 20, 30);
+  eq('tied first share the place', r.podium.map(g => g.players), [[0, 1], [2]]);
+  eq('tied last', game(1, 9, 9).last.players, [1, 2]);
+  eq('everyone tied: no loser', [game(7, 7, 7).podium.length, game(7, 7, 7).last], [1, null]);
+
+  s = C.newState(12, 20);
+  s.players[0].name = 'x'; s.rounds[0].name = 'y'; C.setEntry(s, 0, 0, 0, 5);
+  const n = C.nextGame(s);
+  eq('next game keeps setup, clears scores', [n.players[0].name, n.rounds[0].name, n.players.length, n.rounds.length, C.hasScores(n), n.game], ['x', 'y', 12, 5, false, 2]);
+  const w = C.newState(2, 2);
+  eq('only first round open', C.openRounds(w), 1);
+  fill(w, [[1, null]]);
+  eq('round stays until complete', C.openRounds(w), 1);
+  fill(w, [[1, 5]]);
+  eq('next round opens', C.openRounds(w), 2);
+  eq('unfinished game has no win', C.winCounts(w), [0, 0]);
+  eq('unfinished game not counted on next', C.winCounts(C.nextGame(w)), [0, 0]);
+  fill(w, [[1, 5], [1, 1]]);
+  eq('finished game counts once', C.winCounts(w), [1, 0]);
+  let w2 = { ...C.nextGame(w), rounds: w.rounds };
+  eq('win carried over', C.winCounts(w2), [1, 0]);
+  fill(w2, [[3, 3], [2, 2]]);
+  eq('tie gives both a win', C.winCounts(w2), [2, 1]);
+  eq('old saves without wins load', C.winCounts(C.restore({ ...w, screen: 'board', wins: undefined })), [1, 0]);
+  const old = C.newState(2, 12);
+  old.rounds[0].type = 'pair';
+  eq('old setup trimmed to 5 rounds, fixed types', [C.restore(old).rounds.length, C.restore(old).rounds.map((_, i) => C.typeKey(C.restore(old), i))],
+    [5, ['single', 'single', 'single', 'double', 'single']]);
+  eq('short old setup padded to 5', C.restore(C.newState(2, 3)).rounds.length, 5);
+  eq('restore round trip', C.total(C.restore(JSON.parse(JSON.stringify(s))), 0), 5);
+  eq('restore rejects junk', [C.restore(null), C.restore({ v: 1, players: 3 })], [null, null]);
+
+  log.push('', bad ? `${bad} FAILED` : `ALL ${log.length} PASSED`);
+  document.getElementById('out').textContent = log.join('\n');
+}
+</script></body></html>
